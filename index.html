@@ -65,12 +65,13 @@ function Peer(id){
 body{margin:0;font-family:system-ui,sans-serif;background:#1d1b3a;color:#fff;text-align:center;padding:12px}
 canvas{background:#fff;border-radius:12px;width:100%;aspect-ratio:4/3;touch-action:none}
 button,input{font-size:1.2rem;padding:12px 18px;border-radius:10px;border:0;margin:5px}
-button{background:#ffcc33;font-weight:700}
+button{background:#ffcc33;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
 .hide{display:none!important}
 #tv{display:grid;grid-template-columns:3fr 1fr;gap:16px}
 #tv canvas{max-width:calc(80vh * 4 / 3)}
 #qr{background:#fff;padding:10px;display:inline-block;border-radius:10px}
-.col{width:44px;height:44px;border-radius:50%;border:3px solid #fff}
+.col{width:42px;height:42px;border-radius:50%;border:3px solid #fff;padding:0;margin:4px}
 h1,h2{margin:8px}
 select{font-size:1.1rem;padding:8px;border-radius:8px;margin:4px}
 .caja{border:3px solid #ffcc33;border-radius:12px;background:#2c2958;padding:8px;margin-bottom:12px}
@@ -80,6 +81,12 @@ aside h2{font-size:1.1rem}
 #barra{height:14px;background:#ffcc33;border-radius:7px;margin:6px auto}
 #chat{height:24vh;overflow-y:auto;background:#fff;color:#1d1b3a;border-radius:8px;font-size:1.15rem}
 #chat p{margin:0;padding:6px;border-bottom:1px solid #ddd}
+#galeria{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#galeria figure{margin:0;width:23vw}
+#galeria img{width:100%;background:#fff;border-radius:8px}
+#premios{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#premios .caja{min-width:28%}
+#btnPista{background:#42a5f5;color:#fff}
 </style>
 </head>
 <body>
@@ -100,6 +107,14 @@ aside h2{font-size:1.1rem}
   </aside>
 </div>
 
+<div id="fin" class="hide">
+  <h1 id="ganador"></h1>
+  <div class="caja"><h2>🏅 Ranking</h2><div id="ranking"></div></div>
+  <div id="premios"></div>
+  <h2>🖼️ Galería</h2><div id="galeria"></div>
+  <button id="cerrar">Volver a la sala</button>
+</div>
+
 <div id="cel" class="hide">
   <h1>Trazo Party</h1>
   <div id="entrar"><input id="nombre" placeholder="Tu nombre" maxlength="14"><button id="unirse">Unirme</button></div>
@@ -107,7 +122,10 @@ aside h2{font-size:1.1rem}
   <div id="dibujo" class="hide">
     <canvas id="pad" width="800" height="600"></canvas>
     <div id="colores"></div>
-    <button id="borrar">Borrar todo</button>
+    <div>
+      <button id="btnPista">Dar pista (3)</button>
+      <button id="borrar">Borrar todo</button>
+    </div>
   </div>
   <div id="adivina" class="hide"><input id="intento" placeholder="¿Qué es?" autocomplete="off"><button id="enviar">Enviar</button></div>
 </div>
@@ -126,11 +144,13 @@ sala ? celular() : televisor();
 function televisor(){
   ver('tv', true);
   const CATS = {
-    'Objetos': 'paraguas,reloj,sombrero,llave,escalera,zapato,guitarra,bicicleta,hamaca,corona,semáforo,tijeras,lámpara,cuchara,maleta,martillo,balón,cámara,cepillo,silla',
-    'Comida': 'pizza,arepa,café,helado,aguacate,empanada,banano,sandía,hamburguesa,huevo,queso,piña,pan,sopa,chocolate,mazorca,uva,torta,perro caliente,buñuelo',
-    'Animales': 'perro,gato,elefante,tiburón,dinosaurio,mariposa,cóndor,ballena,jirafa,tortuga,serpiente,pulpo,conejo,vaca,mono,pingüino,araña,rana,león,caballo',
-    'Verbos': 'correr,nadar,bailar,dormir,cocinar,leer,saltar,llorar,pescar,cantar,escribir,manejar,volar,comer,reír,pintar,barrer,escalar,abrazar,estornudar',
-    'Profesiones': 'médico,bombero,policía,profesor,cocinero,piloto,astronauta,pintor,carpintero,dentista,agricultor,payaso,peluquero,albañil,fotógrafo,veterinario,cantante,futbolista,mesero,juez'
+    'Objetos': 'paraguas,reloj,sombrero,llave,escalera,zapato,guitarra,bicicleta,hamaca,corona,semáforo,tijeras,lámpara,cuchara,maleta,martillo,balón,cámara,cepillo,silla,espejo,almohada,tenedor,vaso,plato,lápiz,libro,mochila,gafas,anillo,candado,campana,tambor,teléfono,televisor,ventilador,nevera,estufa,escoba,linterna,globo,brújula,trompo,cometa,yoyo',
+    'Comida': 'pizza,arepa,café,helado,aguacate,empanada,banano,sandía,hamburguesa,huevo,queso,piña,pan,sopa,chocolate,mazorca,uva,torta,perro caliente,buñuelo,tamal,bandeja paisa,ajiaco,patacón,chicharrón,pandebono,almojábana,churros,obleas,arroz con leche,fresa,mango,limón,naranja,manzana,papa frita,taco,sushi,dona,galleta,palomitas,chorizo,sancocho,changua,ceviche',
+    'Animales': 'perro,gato,elefante,tiburón,dinosaurio,mariposa,cóndor,ballena,jirafa,tortuga,serpiente,pulpo,conejo,vaca,mono,pingüino,araña,rana,león,caballo,tigre,oso,lobo,zorro,águila,búho,loro,flamenco,delfín,cangrejo,estrella de mar,cocodrilo,camello,canguro,koala,panda,cebra,rinoceronte,hipopótamo,ardilla,hormiga,abeja,caracol,murciélago,cabra',
+    'Verbos': 'correr,nadar,bailar,dormir,cocinar,leer,saltar,llorar,pescar,cantar,escribir,manejar,volar,comer,reír,pintar,barrer,escalar,abrazar,estornudar,bostezar,aplaudir,silbar,patinar,bucear,remar,esquiar,coser,tejer,planchar,regar,sembrar,cosechar,fotografiar,pensar,soñar,estudiar,trabajar,pelear,besar,saludarse,gatear,trepar,empujar,jalar',
+    'Profesiones': 'médico,bombero,policía,profesor,cocinero,piloto,astronauta,pintor,carpintero,dentista,agricultor,payaso,peluquero,albañil,fotógrafo,veterinario,cantante,futbolista,mesero,juez,abogado,arquitecto,ingeniero,enfermera,farmacéutico,mecánico,electricista,plomero,panadero,carnicero,sastre,periodista,actor,mago,árbitro,científico,programador,psicólogo,bibliotecario,barrendero,taxista,cartero,zapatero,músico,arquero',
+    'Películas / Series (CO)': 'Betty la fea,Pedro el escamoso,Pasión de gavilanes,El man es Germán,Nuevo rico nuevo pobre,Los Reyes,Chepe Fortuna,Vecinos,Padres e hijos,Café con aroma de mujer,La estrategia del caracol,El paseo,El Chavo del 8,Sin tetas no hay paraíso,Pecados capitales,La saga,El patrón del mal,La reina del flow,Yo me llamo,Sábados felices,Don Chinche,Francisco el matemático,Oki Doki,La mujer en el espejo,Perro amor,Pobre Pablo,El secretario,Las muñecas de la mafia,Bolívar,La niña,Diomedes,Celia,La vendedora de rosas,Perro come perro,El abrazo de la serpiente,Encanto,El olvido que seremos,Cóndores no entierran todos los días,Pandillas guerra y paz,Dejémonos de vainas',
+    'Deportes': 'fútbol,baloncesto,voleibol,tenis,béisbol,ciclismo,natación,atletismo,boxeo,golf,rugby,hockey,patinaje,surf,esquí,escalada,gimnasia,karate,taekwondo,judo,esgrima,tiro con arco,remo,vela,ping pong,bádminton,bolos,billar,ajedrez,halterofilia,clavados,triatlón,fórmula 1,motociclismo,parkour,crossfit,tejo,fútbol sala,squash,polo'
   };
   for (const k in CATS) CATS[k] = CATS[k].split(',');
   [...Object.keys(CATS), 'General (todo)'].forEach(k => $('cat').add(new Option(k)));
@@ -141,15 +161,30 @@ function televisor(){
   info();
   const codigo = Math.random().toString(36).slice(2, 7);
   const J = [];               // jugadores
+  const galeria = [];
+  const ceros = () => ({ puntos: 0, tiempos: [], aciertos: 0, posibles: 0, record: Infinity });
   let turno = 0, dib = null, palabra = '', quedan = 0, reloj = null, jugando = false, bolsa = [];
+  let pistasDadas = 0, reveladas = new Set();
   const peer = new Peer('trazo-party-' + codigo);
   const enviar = (j, m) => j.con.open && j.con.send(m);
   const limpio = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const fila = (padre, texto) => { const p = document.createElement('p'); p.textContent = texto; $(padre).prepend(p); };
+  function textoPista(){
+    if (pistasDadas === 0) return 'Sin pistas aún';
+    const letras = [...palabra].filter(c => c !== ' ').length;
+    const mascara = [...palabra].map((c, i) => c === ' ' ? '  ' : (reveladas.has(i) ? c : '_')).join(' ');
+    return `${mascara} (${letras} letras)`;
+  }
   function pintarLista(){
     $('lista').replaceChildren();
     [...J].sort((a, b) => a.puntos - b.puntos).forEach(j =>
       fila('lista', `${j === dib ? '✏️ ' : ''}${j.nombre}: ${j.puntos}${j.con.open ? '' : ' (desconectado)'}`));
+  }
+  function actualizarEstadoTV(){
+    $('estado').textContent = `${dib.nombre} dibuja · ${textoPista()}`;
+    $('reloj').textContent = quedan + ' s';
+    $('reloj').classList.toggle('poco', quedan <= 10);
+    $('barra').style.width = 100 * quedan / dur + '%';
   }
   peer.on('open', () => {
     const url = location.href.split(/[?#]/)[0] + '?sala=' + codigo;
@@ -164,9 +199,9 @@ function televisor(){
       if (m.t === 'unir') {
         const nombre = String(m.nombre).slice(0, 14);
         yo = J.find(j => j.nombre === nombre && !j.con.open);
-        if (yo) yo.con = con; else J.push(yo = { nombre, con, puntos: 0, ok: false });
+        if (yo) yo.con = con; else J.push(yo = { nombre, con, ok: false, ...ceros() });
         enviar(yo, { t: 'espera', texto: '¡Listo! Mira el televisor' });
-        if (jugando && yo === dib) enviar(yo, { t: 'dibuja', palabra });
+        if (jugando && yo === dib) enviar(yo, { t: 'dibuja', palabra, pistasRestantes: 3 - pistasDadas });
         else if (jugando && !yo.ok) enviar(yo, { t: 'adivina' });
         pintarLista();
       }
@@ -174,9 +209,23 @@ function televisor(){
       if (yo === dib) {
         if (m.t === 'trazos') m.l.forEach(s => linea($('tablero').getContext('2d'), s));
         if (m.t === 'borrar') limpiar($('tablero'));
+        if (m.t === 'pista' && pistasDadas < 3) {
+          pistasDadas++;
+          if (pistasDadas >= 2) {
+            const candidatas = [...palabra].map((c, i) => (c !== ' ' && !reveladas.has(i) ? i : -1)).filter(i => i >= 0);
+            if (candidatas.length) {
+              const idx = candidatas[Math.floor(Math.random() * candidatas.length)];
+              reveladas.add(idx);
+            }
+          }
+          actualizarEstadoTV();
+          fila('chat', `💡 Pista ${pistasDadas}/3 activada`);
+          enviar(dib, { t: 'pista_ok', restantes: 3 - pistasDadas });
+        }
       } else if (m.t === 'intento' && !yo.ok) {
         if (limpio(String(m.texto)) === limpio(palabra)) {
-          yo.ok = true; yo.puntos += 50 + quedan; if (dib) dib.puntos += 25;
+          yo.ok = true; yo.puntos += 50 + quedan; yo.tiempos.push(dur - quedan);
+          if (dib) { dib.puntos += 25; dib.aciertos++; dib.record = Math.min(dib.record, dur - quedan); }
           fila('chat', `✅ ${yo.nombre} adivinó`);
           enviar(yo, { t: 'espera', texto: '¡Correcto! 🎉' });
           pintarLista();
@@ -191,27 +240,51 @@ function televisor(){
     if (activos.length < 2 || J.some(j => j.puntos >= meta)) return final();
     dib = activos[turno++ % activos.length];
     if (!bolsa.length) bolsa = [...(CATS[cat] || Object.values(CATS).flat())].sort(() => Math.random() - .5);
-    palabra = bolsa.pop(); quedan = dur; jugando = true; rondas++; info(); ver('relojCaja', true);
+    palabra = bolsa.pop(); quedan = dur; jugando = true; rondas++;
+    pistasDadas = 0; reveladas = new Set();
+    info(); ver('relojCaja', true);
     limpiar($('tablero')); $('chat').replaceChildren(); ver('tablero', true); ver('lobby', false);
-    activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra } : { t: 'adivina' }); });
+    activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra, pistasRestantes: 3 } : { t: 'adivina' }); });
     pintarLista();
-    const pista = () => {
-      $('estado').textContent = `${dib.nombre} dibuja · ${palabra.replace(/[^ ]/g, '_ ')}`;
-      $('reloj').textContent = quedan + ' s';
-      $('reloj').classList.toggle('poco', quedan <= 10);
-      $('barra').style.width = 100 * quedan / dur + '%';
-    };
-    pista();
-    reloj = setInterval(() => { quedan--; pista(); if (quedan <= 0) terminar(); }, 1000);
+    actualizarEstadoTV();
+    reloj = setInterval(() => { quedan--; actualizarEstadoTV(); if (quedan <= 0) terminar(); }, 1000);
   }
   function terminar(){
     if (!jugando) return;
     jugando = false; clearInterval(reloj);
+    dib.posibles += J.filter(j => j !== dib && (j.ok || j.con.open)).length;
+    galeria.push({ img: $('tablero').toDataURL(), autor: dib.nombre, palabra });
     $('estado').textContent = `La palabra era: ${palabra.toUpperCase()}`;
     J.forEach(j => enviar(j, { t: 'espera', texto: 'Era: ' + palabra }));
     setTimeout(siguiente, 5000);
   }
+  function resultados(){
+    const nodo = (padre, tipo, texto) => { const e = document.createElement(tipo); e.textContent = texto || ''; $(padre.id || padre).append(e); return e; };
+    ['ranking', 'premios', 'galeria'].forEach(i => $(i).replaceChildren());
+    const orden = [...J].sort((a, b) => b.puntos - a.puntos);
+    $('ganador').textContent = `🏆 ${orden[0].puntos >= meta ? 'Ganó' : 'Va ganando'} ${orden[0].nombre}`;
+    orden.forEach((j, i) => nodo($('ranking'), 'p', `${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${j.nombre}: ${j.puntos} pts`));
+    const premio = (titulo, valor, menor, detalle) => {
+      const c = J.map(j => [j, valor(j)]).filter(x => Number.isFinite(x[1])).sort((a, b) => menor ? a[1] - b[1] : b[1] - a[1]);
+      const caja = document.createElement('div'); caja.className = 'caja'; $('premios').append(caja);
+      for (const t of [titulo, c.length ? c.filter(x => x[1] === c[0][1]).map(x => x[0].nombre).join(' y ') : 'Nadie', c.length ? detalle(c[0][1]) : '']) {
+        const p = document.createElement('p'); p.textContent = t; caja.append(p);
+      }
+    };
+    premio('⚡ Dibujo adivinado más rápido', j => j.record, true, v => `en ${v} s`);
+    premio('🧠 Más rápido adivinando', j => j.tiempos.reduce((a, b) => a + b, 0) / j.tiempos.length, true, v => `promedio ${Math.round(v)} s`);
+    premio('🎨 Mejor dibujante', j => j.aciertos ? j.aciertos / j.posibles : NaN, false, v => `le adivinaron el ${Math.round(v * 100)} %`);
+    galeria.forEach(d => {
+      const f = nodo($('galeria'), 'figure');
+      const img = document.createElement('img'); img.src = d.img;
+      const pie = document.createElement('figcaption'); pie.textContent = `${d.palabra} · ${d.autor}`;
+      f.append(img, pie);
+    });
+    ver('tv', false); ver('fin', true);
+  }
+  $('cerrar').onclick = () => { ver('fin', false); ver('tv', true); };
   function final(){
+    if (galeria.length) resultados();
     const g = [...J].sort((a, b) => b.puntos - a.puntos)[0];
     dib = null; turno = 0; pintarLista();
     $('estado').textContent = g.puntos >= meta ? `🏆 ¡Ganó ${g.nombre} con ${g.puntos} puntos!` : `Faltan jugadores. Va ganando ${g.nombre}`;
@@ -220,7 +293,7 @@ function televisor(){
   }
   $('empezar').onclick = () => {
     if (J.filter(j => j.con.open).length < 2) return $('estado').textContent = 'Se necesitan al menos 2 jugadores';
-    J.forEach(j => j.puntos = 0); turno = 0; rondas = 0; bolsa = []; cat = $('cat').value; meta = +$('meta').value; dur = +$('dur').value; ver('lobby', false); siguiente();
+    J.forEach(j => Object.assign(j, ceros())); galeria.length = 0; turno = 0; rondas = 0; bolsa = []; cat = $('cat').value; meta = +$('meta').value; dur = +$('dur').value; ver('lobby', false); siguiente();
   };
 }
 
@@ -231,6 +304,10 @@ function celular(){
   setInterval(() => lote.length && mandar({ t: 'trazos', l: lote.splice(0) }), 150);
   const msg = t => $('msg').textContent = t;
   const mandar = m => con && con.open && con.send(m);
+  const actPista = r => {
+    $('btnPista').textContent = r > 0 ? `Dar pista (${r})` : 'Sin pistas';
+    $('btnPista').disabled = r <= 0;
+  };
   $('unirse').onclick = () => {
     const nombre = $('nombre').value.trim();
     if (!nombre) return;
@@ -243,10 +320,14 @@ function celular(){
       con.on('open', () => { ver('entrar', false); mandar({ t: 'unir', nombre }); });
       con.on('close', fallo);
       con.on('data', m => {
+        if (m.t === 'pista_ok') { actPista(m.restantes); return; }
         ver('dibujo', m.t === 'dibuja'); ver('adivina', m.t === 'adivina');
         prev = null; lote.length = 0;
-        if (m.t === 'dibuja') { limpiar($('pad')); msg('Dibuja: ' + m.palabra); }
-        else msg(m.t === 'adivina' ? '¡Adivina!' : m.texto);
+        if (m.t === 'dibuja') {
+          limpiar($('pad'));
+          actPista(m.pistasRestantes ?? 3);
+          msg('Dibuja: ' + m.palabra);
+        } else msg(m.t === 'adivina' ? '¡Adivina!' : m.texto);
       });
     });
   };
@@ -259,12 +340,13 @@ function celular(){
     const s = { a: Math.round(prev.x), b: Math.round(prev.y), x: Math.round(p.x), y: Math.round(p.y), c: color };
     linea(pad.getContext('2d'), s); lote.push(s); prev = p;
   }
-  ['#000000','#e53935','#1e88e5','#43a047','#fdd835','#8d5524','#ffffff'].forEach(c => {
+  ['#000000','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#8d5524','#ffffff'].forEach(c => {
     const b = document.createElement('button');
     b.className = 'col'; b.style.background = c; b.onclick = () => color = c;
     b.title = c === '#ffffff' ? 'Borrador' : 'Color';
     $('colores').append(b);
   });
+  $('btnPista').onclick = () => mandar({ t: 'pista' });
   $('borrar').onclick = () => { limpiar(pad); lote.length = 0; mandar({ t: 'borrar' }); };
   $('enviar').onclick = () => { const v = $('intento').value.trim(); if (v) mandar({ t: 'intento', texto: v }); $('intento').value = ''; };
   $('intento').onkeydown = e => e.key === 'Enter' && $('enviar').onclick();
