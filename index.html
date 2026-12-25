@@ -72,16 +72,32 @@ button{background:#ffcc33;font-weight:700}
 #qr{background:#fff;padding:10px;display:inline-block;border-radius:10px}
 .col{width:44px;height:44px;border-radius:50%;border:3px solid #fff}
 h1,h2{margin:8px}
+select{font-size:1.1rem;padding:8px;border-radius:8px;margin:4px}
+.caja{border:3px solid #ffcc33;border-radius:12px;background:#2c2958;padding:8px;margin-bottom:12px}
+aside h2{font-size:1.1rem}
+#reloj{font-size:3rem;font-weight:800;color:#ffcc33}
+#reloj.poco{color:#ff5a5a}
+#barra{height:14px;background:#ffcc33;border-radius:7px;margin:6px auto}
+#chat{height:24vh;overflow-y:auto;background:#fff;color:#1d1b3a;border-radius:8px;font-size:1.15rem}
+#chat p{margin:0;padding:6px;border-bottom:1px solid #ddd}
 </style>
 </head>
 <body>
 <div id="tv" class="hide">
   <main>
     <h2 id="estado">Creando sala…</h2>
-    <div id="lobby"><div id="qr"></div><p id="enlace"></p><button id="empezar">Empezar partida</button></div>
+    <div id="lobby"><div id="qr"></div><p id="enlace"></p><div><label>Categoría <select id="cat"></select></label>
+    <label>Meta <select id="meta"><option>200</option><option selected>500</option><option>800</option><option>1200</option></select></label>
+    <label>Tiempo <select id="dur"><option value="45">45 s</option><option value="70" selected>70 s</option><option value="90">90 s</option><option value="120">120 s</option></select></label></div>
+    <button id="empezar">Empezar partida</button></div>
     <canvas id="tablero" class="hide" width="800" height="600"></canvas>
   </main>
-  <aside><h2>Jugadores</h2><div id="lista"></div><h2>Intentos</h2><div id="chat"></div></aside>
+  <aside>
+    <div id="relojCaja" class="caja hide"><div>Tiempo restante</div><div id="reloj"></div><div id="barra"></div></div>
+    <div class="caja"><h2>Partida</h2><div id="info"></div></div>
+    <div class="caja"><h2>Jugadores</h2><div id="lista"></div></div>
+    <div class="caja"><h2>💬 Intentos</h2><div id="chat"></div></div>
+  </aside>
 </div>
 
 <div id="cel" class="hide">
@@ -109,7 +125,20 @@ sala ? celular() : televisor();
 
 function televisor(){
   ver('tv', true);
-  const PALABRAS = 'perro,gato,casa,árbol,avión,bicicleta,guitarra,pizza,elefante,paraguas,reloj,sombrero,playa,volcán,cohete,arepa,café,balón,fantasma,dinosaurio,helado,tiburón,corona,llave,pirata,robot,mariposa,tren,cactus,montaña,hamaca,aguacate,chiva,empanada,orquídea,cóndor,semáforo,escalera,ballena,zapato'.split(',');
+  const CATS = {
+    'Objetos': 'paraguas,reloj,sombrero,llave,escalera,zapato,guitarra,bicicleta,hamaca,corona,semáforo,tijeras,lámpara,cuchara,maleta,martillo,balón,cámara,cepillo,silla',
+    'Comida': 'pizza,arepa,café,helado,aguacate,empanada,banano,sandía,hamburguesa,huevo,queso,piña,pan,sopa,chocolate,mazorca,uva,torta,perro caliente,buñuelo',
+    'Animales': 'perro,gato,elefante,tiburón,dinosaurio,mariposa,cóndor,ballena,jirafa,tortuga,serpiente,pulpo,conejo,vaca,mono,pingüino,araña,rana,león,caballo',
+    'Verbos': 'correr,nadar,bailar,dormir,cocinar,leer,saltar,llorar,pescar,cantar,escribir,manejar,volar,comer,reír,pintar,barrer,escalar,abrazar,estornudar',
+    'Profesiones': 'médico,bombero,policía,profesor,cocinero,piloto,astronauta,pintor,carpintero,dentista,agricultor,payaso,peluquero,albañil,fotógrafo,veterinario,cantante,futbolista,mesero,juez'
+  };
+  for (const k in CATS) CATS[k] = CATS[k].split(',');
+  [...Object.keys(CATS), 'General (todo)'].forEach(k => $('cat').add(new Option(k)));
+  $('cat').value = 'General (todo)';
+  let dur = 70, meta = 500, cat = '', rondas = 0;
+  const info = () => $('info').textContent = `${$('cat').value} · Meta: ${$('meta').value} pts · ${$('dur').value} s por turno` + (rondas ? ` · Turno ${rondas}` : '');
+  ['cat', 'meta', 'dur'].forEach(i => $(i).onchange = info);
+  info();
   const codigo = Math.random().toString(36).slice(2, 7);
   const J = [];               // jugadores
   let turno = 0, dib = null, palabra = '', quedan = 0, reloj = null, jugando = false, bolsa = [];
@@ -159,14 +188,19 @@ function televisor(){
   });
   function siguiente(){
     const activos = J.filter(j => j.con.open);
-    if (activos.length < 2 || turno >= activos.length * 2) return final();
+    if (activos.length < 2 || J.some(j => j.puntos >= meta)) return final();
     dib = activos[turno++ % activos.length];
-    if (!bolsa.length) bolsa = [...PALABRAS].sort(() => Math.random() - .5);
-    palabra = bolsa.pop(); quedan = 70; jugando = true;
+    if (!bolsa.length) bolsa = [...(CATS[cat] || Object.values(CATS).flat())].sort(() => Math.random() - .5);
+    palabra = bolsa.pop(); quedan = dur; jugando = true; rondas++; info(); ver('relojCaja', true);
     limpiar($('tablero')); $('chat').replaceChildren(); ver('tablero', true); ver('lobby', false);
     activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra } : { t: 'adivina' }); });
     pintarLista();
-    const pista = () => $('estado').textContent = `${dib.nombre} dibuja · ${palabra.replace(/./g, '_ ')} · ${quedan}s`;
+    const pista = () => {
+      $('estado').textContent = `${dib.nombre} dibuja · ${palabra.replace(/[^ ]/g, '_ ')}`;
+      $('reloj').textContent = quedan + ' s';
+      $('reloj').classList.toggle('poco', quedan <= 10);
+      $('barra').style.width = 100 * quedan / dur + '%';
+    };
     pista();
     reloj = setInterval(() => { quedan--; pista(); if (quedan <= 0) terminar(); }, 1000);
   }
@@ -180,12 +214,13 @@ function televisor(){
   function final(){
     const g = [...J].sort((a, b) => b.puntos - a.puntos)[0];
     dib = null; turno = 0; pintarLista();
-    $('estado').textContent = `🏆 Va ganando: ${g.nombre} (${g.puntos} puntos)`;
+    $('estado').textContent = g.puntos >= meta ? `🏆 ¡Ganó ${g.nombre} con ${g.puntos} puntos!` : `Faltan jugadores. Va ganando ${g.nombre}`;
+    ver('relojCaja', false); rondas = 0;
     ver('tablero', false); ver('lobby', true); $('empezar').textContent = 'Jugar otra vez';
   }
   $('empezar').onclick = () => {
     if (J.filter(j => j.con.open).length < 2) return $('estado').textContent = 'Se necesitan al menos 2 jugadores';
-    J.forEach(j => j.puntos = 0); turno = 0; ver('lobby', false); siguiente();
+    J.forEach(j => j.puntos = 0); turno = 0; rondas = 0; bolsa = []; cat = $('cat').value; meta = +$('meta').value; dur = +$('dur').value; ver('lobby', false); siguiente();
   };
 }
 
