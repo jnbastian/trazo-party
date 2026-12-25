@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trazo Party</title>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+// Conexión a través de un servidor intermedio (MQTT), con la misma interfaz que usa el juego
+const RAIZ = 'trazo-party-co/';
+function emisor(o){ const f = {}; o.on = (e, fn) => f[e] = fn; o.emit = (e, v) => f[e] && f[e](v); return o; }
+function Peer(id){
+  const p = emisor({}), yo = id || 'c' + Math.random().toString(36).slice(2, 10);
+  const sala = new URLSearchParams(location.search).get('sala');
+  const cons = {};
+  let host = null, con = null, abierto = false, insiste = null;
+  const red = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    keepalive: 20, reconnectPeriod: 2000,
+    will: id ? { topic: RAIZ + id + '/fin', payload: '1' }
+             : { topic: RAIZ + 'trazo-party-' + sala + '/h', payload: JSON.stringify({ de: yo, k: 'fin' }) }
+  });
+  const pub = (t, m) => red.publish(RAIZ + t, JSON.stringify(m));
+  const limite = setTimeout(() => p.emit('error'), 12000);
+  const saludar = () => {
+    clearInterval(insiste);
+    let n = 0;
+    const hola = () => { if (++n > 8) { clearInterval(insiste); p.emit('error'); } else pub(host + '/h', { de: yo, k: 'hola' }); };
+    hola(); insiste = setInterval(hola, 1500);
+  };
+  red.on('connect', () => {
+    red.subscribe(id ? RAIZ + id + '/h' : [RAIZ + yo, RAIZ + host + '/fin'].slice(0, host ? 2 : 1), () => {
+      if (!abierto) { abierto = true; clearTimeout(limite); p.emit('open'); }
+      else if (host) saludar();
+    });
+  });
+  red.on('close', () => { if (con) con.open = false; });
+  red.on('message', (tema, bytes) => {
+    let m; try { m = JSON.parse(bytes); } catch { return; }
+    if (id) {
+      let c = cons[m.de];
+      if (m.k === 'fin') { if (c && c.open) { c.open = false; c.emit('close'); } return; }
+      if (m.k === 'hola') {
+        if (!c || !c.open) {
+          c = cons[m.de] = emisor({ open: true, send: d => pub(m.de, { k: 'dato', d }) });
+          p.emit('connection', c);
+        }
+        pub(m.de, { k: 'ok' });
+      } else if (c && c.open) c.emit('data', m.d);
+    } else if (tema.endsWith('/fin')) { clearInterval(insiste); red.end(); con.emit('close'); }
+    else if (m.k === 'ok' && !con.open) { clearInterval(insiste); con.open = true; con.emit('open'); }
+    else if (m.k === 'dato') con.emit('data', m.d);
+  });
+  p.connect = destino => {
+    host = destino;
+    con = emisor({ open: false, send: d => pub(host + '/h', { de: yo, k: 'dato', d }) });
+    red.subscribe(RAIZ + host + '/fin', saludar);
+    return con;
+  };
+  return p;
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#1d1b3a;color:#fff;text-align:center;padding:12px}
+canvas{background:#fff;border-radius:12px;width:100%;aspect-ratio:4/3;touch-action:none}
+button,input{font-size:1.2rem;padding:12px 18px;border-radius:10px;border:0;margin:5px}
+button{background:#ffcc33;font-weight:700}
+.hide{display:none!important}
+#tv{display:grid;grid-template-columns:3fr 1fr;gap:16px}
+#tv canvas{max-width:calc(80vh * 4 / 3)}
+#qr{background:#fff;padding:10px;display:inline-block;border-radius:10px}
+.col{width:44px;height:44px;border-radius:50%;border:3px solid #fff}
+h1,h2{margin:8px}
+</style>
+</head>
+<body>
+<div id="tv" class="hide">
+  <main>
+    <h2 id="estado">Creando sala…</h2>
+    <div id="lobby"><div id="qr"></div><p id="enlace"></p><button id="empezar">Empezar partida</button></div>
+    <canvas id="tablero" class="hide" width="800" height="600"></canvas>
+  </main>
+  <aside><h2>Jugadores</h2><div id="lista"></div><h2>Intentos</h2><div id="chat"></div></aside>
+</div>
+
+<div id="cel" class="hide">
+  <h1>Trazo Party</h1>
+  <div id="entrar"><input id="nombre" placeholder="Tu nombre" maxlength="14"><button id="unirse">Unirme</button></div>
+  <h2 id="msg"></h2>
+  <div id="dibujo" class="hide">
+    <canvas id="pad" width="800" height="600"></canvas>
+    <div id="colores"></div>
+    <button id="borrar">Borrar todo</button>
+  </div>
+  <div id="adivina" class="hide"><input id="intento" placeholder="¿Qué es?" autocomplete="off"><button id="enviar">Enviar</button></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sala = new URLSearchParams(location.search).get('sala');
+const ver = (id, si) => $(id).classList.toggle('hide', !si);
+function linea(ctx, s){
+  ctx.strokeStyle = s.c; ctx.lineWidth = s.c === '#ffffff' ? 40 : 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(s.a, s.b); ctx.lineTo(s.x, s.y); ctx.stroke();
+}
+const limpiar = cv => cv.getContext('2d').clearRect(0, 0, 800, 600);
+sala ? celular() : televisor();
+
+function televisor(){
+  ver('tv', true);
+  const PALABRAS = 'perro,gato,casa,árbol,avión,bicicleta,guitarra,pizza,elefante,paraguas,reloj,sombrero,playa,volcán,cohete,arepa,café,balón,fantasma,dinosaurio,helado,tiburón,corona,llave,pirata,robot,mariposa,tren,cactus,montaña,hamaca,aguacate,chiva,empanada,orquídea,cóndor,semáforo,escalera,ballena,zapato'.split(',');
+  const codigo = Math.random().toString(36).slice(2, 7);
+  const J = [];               // jugadores
+  let turno = 0, dib = null, palabra = '', quedan = 0, reloj = null, jugando = false, bolsa = [];
+  const peer = new Peer('trazo-party-' + codigo);
+  const enviar = (j, m) => j.con.open && j.con.send(m);
+  const limpio = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const fila = (padre, texto) => { const p = document.createElement('p'); p.textContent = texto; $(padre).prepend(p); };
+  function pintarLista(){
+    $('lista').replaceChildren();
+    [...J].sort((a, b) => a.puntos - b.puntos).forEach(j =>
+      fila('lista', `${j === dib ? '✏️ ' : ''}${j.nombre}: ${j.puntos}${j.con.open ? '' : ' (desconectado)'}`));
+  }
+  peer.on('open', () => {
+    const url = location.href.split(/[?#]/)[0] + '?sala=' + codigo;
+    new QRCode($('qr'), { text: url, width: 260, height: 260 });
+    $('enlace').textContent = url;
+    $('estado').textContent = location.protocol === 'file:' ? 'Sube este archivo a internet para que el QR funcione' : 'Escanea para unirte';
+  });
+  peer.on('error', () => $('estado').textContent = 'Error de conexión. Recarga la página.');
+  peer.on('connection', con => {
+    let yo = null;
+    con.on('data', m => {
+      if (m.t === 'unir') {
+        const nombre = String(m.nombre).slice(0, 14);
+        yo = J.find(j => j.nombre === nombre && !j.con.open);
+        if (yo) yo.con = con; else J.push(yo = { nombre, con, puntos: 0, ok: false });
+        enviar(yo, { t: 'espera', texto: '¡Listo! Mira el televisor' });
+        if (jugando && yo === dib) enviar(yo, { t: 'dibuja', palabra });
+        else if (jugando && !yo.ok) enviar(yo, { t: 'adivina' });
+        pintarLista();
+      }
+      if (!yo || !jugando) return;
+      if (yo === dib) {
+        if (m.t === 'trazos') m.l.forEach(s => linea($('tablero').getContext('2d'), s));
+        if (m.t === 'borrar') limpiar($('tablero'));
+      } else if (m.t === 'intento' && !yo.ok) {
+        if (limpio(String(m.texto)) === limpio(palabra)) {
+          yo.ok = true; yo.puntos += 50 + quedan; if (dib) dib.puntos += 25;
+          fila('chat', `✅ ${yo.nombre} adivinó`);
+          enviar(yo, { t: 'espera', texto: '¡Correcto! 🎉' });
+          pintarLista();
+          if (J.every(j => j === dib || j.ok || !j.con.open)) terminar();
+        } else fila('chat', `${yo.nombre}: ${String(m.texto).slice(0, 30)}`);
+      }
+    });
+    con.on('close', () => { pintarLista(); if (jugando && yo === dib) terminar(); });
+  });
+  function siguiente(){
+    const activos = J.filter(j => j.con.open);
+    if (activos.length < 2 || turno >= activos.length * 2) return final();
+    dib = activos[turno++ % activos.length];
+    if (!bolsa.length) bolsa = [...PALABRAS].sort(() => Math.random() - .5);
+    palabra = bolsa.pop(); quedan = 70; jugando = true;
+    limpiar($('tablero')); $('chat').replaceChildren(); ver('tablero', true); ver('lobby', false);
+    activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra } : { t: 'adivina' }); });
+    pintarLista();
+    const pista = () => $('estado').textContent = `${dib.nombre} dibuja · ${palabra.replace(/./g, '_ ')} · ${quedan}s`;
+    pista();
+    reloj = setInterval(() => { quedan--; pista(); if (quedan <= 0) terminar(); }, 1000);
+  }
+  function terminar(){
+    if (!jugando) return;
+    jugando = false; clearInterval(reloj);
+    $('estado').textContent = `La palabra era: ${palabra.toUpperCase()}`;
+    J.forEach(j => enviar(j, { t: 'espera', texto: 'Era: ' + palabra }));
+    setTimeout(siguiente, 5000);
+  }
+  function final(){
+    const g = [...J].sort((a, b) => b.puntos - a.puntos)[0];
+    dib = null; turno = 0; pintarLista();
+    $('estado').textContent = `🏆 Va ganando: ${g.nombre} (${g.puntos} puntos)`;
+    ver('tablero', false); ver('lobby', true); $('empezar').textContent = 'Jugar otra vez';
+  }
+  $('empezar').onclick = () => {
+    if (J.filter(j => j.con.open).length < 2) return $('estado').textContent = 'Se necesitan al menos 2 jugadores';
+    J.forEach(j => j.puntos = 0); turno = 0; ver('lobby', false); siguiente();
+  };
+}
+
+function celular(){
+  ver('cel', true);
+  let con, color = '#000000', prev = null;
+  const lote = []; // trazos pendientes: se envían juntos para no saturar el servidor
+  setInterval(() => lote.length && mandar({ t: 'trazos', l: lote.splice(0) }), 150);
+  const msg = t => $('msg').textContent = t;
+  const mandar = m => con && con.open && con.send(m);
+  $('unirse').onclick = () => {
+    const nombre = $('nombre').value.trim();
+    if (!nombre) return;
+    msg('Conectando…'); $('unirse').disabled = true;
+    const fallo = () => { msg('No se pudo conectar. Intenta de nuevo.'); ver('entrar', true); $('unirse').disabled = false; };
+    const peer = new Peer();
+    peer.on('error', fallo);
+    peer.on('open', () => {
+      con = peer.connect('trazo-party-' + sala, { reliable: true });
+      con.on('open', () => { ver('entrar', false); mandar({ t: 'unir', nombre }); });
+      con.on('close', fallo);
+      con.on('data', m => {
+        ver('dibujo', m.t === 'dibuja'); ver('adivina', m.t === 'adivina');
+        prev = null; lote.length = 0;
+        if (m.t === 'dibuja') { limpiar($('pad')); msg('Dibuja: ' + m.palabra); }
+        else msg(m.t === 'adivina' ? '¡Adivina!' : m.texto);
+      });
+    });
+  };
+  const pad = $('pad');
+  const punto = e => { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 800 / r.width, y: (e.clientY - r.top) * 600 / r.height }; };
+  pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); prev = punto(e); trazar(prev); };
+  pad.onpointermove = e => prev && trazar(punto(e));
+  pad.onpointerup = pad.onpointercancel = () => prev = null;
+  function trazar(p){
+    const s = { a: Math.round(prev.x), b: Math.round(prev.y), x: Math.round(p.x), y: Math.round(p.y), c: color };
+    linea(pad.getContext('2d'), s); lote.push(s); prev = p;
+  }
+  ['#000000','#e53935','#1e88e5','#43a047','#fdd835','#8d5524','#ffffff'].forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'col'; b.style.background = c; b.onclick = () => color = c;
+    b.title = c === '#ffffff' ? 'Borrador' : 'Color';
+    $('colores').append(b);
+  });
+  $('borrar').onclick = () => { limpiar(pad); lote.length = 0; mandar({ t: 'borrar' }); };
+  $('enviar').onclick = () => { const v = $('intento').value.trim(); if (v) mandar({ t: 'intento', texto: v }); $('intento').value = ''; };
+  $('intento').onkeydown = e => e.key === 'Enter' && $('enviar').onclick();
+}
+</script>
+</body>
+</html>
