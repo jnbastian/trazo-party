@@ -85,9 +85,10 @@ aside h2{font-size:1.25rem;margin:4px 0 8px}
 #chat{height:24vh;overflow-y:auto;background:#fff;color:#1d1b3a;border-radius:8px;font-size:1.2rem}
 #chat p{margin:0;padding:7px;border-bottom:1px solid #ddd}
 #chat p.cerca{background:#fff3cd;color:#856404;font-weight:700}
-#galeria{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-#galeria figure{margin:0;width:23vw}
-#galeria img{width:100%;background:#fff;border-radius:8px}
+#galeria{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+#galeria figure{margin:0;width:25vw;min-width:220px}
+#galeria img{width:100%;background:#fff;border-radius:8px;border:3px solid #ffcc33}
+#galeria figcaption{margin-top:6px;font-weight:700}
 #premios{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #premios .caja{min-width:28%}
 #btnPista{background:#42a5f5;color:#fff}
@@ -95,7 +96,7 @@ aside h2{font-size:1.25rem;margin:4px 0 8px}
 .cat-chip{display:inline-flex;align-items:center;gap:6px;background:#2c2958;border:2px solid #7f7ab8;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:1.05rem;user-select:none}
 .cat-chip input{margin:0;width:18px;height:18px;accent-color:#ffcc33}
 .cat-chip:has(input:checked){background:#ffcc33;color:#1d1b3a;border-color:#ffcc33;font-weight:700}
-#avisoCerca{background:#ffcc33;color:#1d1b3a;font-weight:800;font-size:1.25rem;padding:10px 14px;border-radius:10px;margin:10px auto;max-width:420px}
+#avisoCerca{background:#ffcc33;color:#1d1b3a;font-weight:800;font-size:1.2rem;padding:10px 14px;border-radius:10px;margin:10px auto;max-width:440px;box-shadow:0 4px 12px rgba(0,0,0,0.25)}
 </style>
 </head>
 <body>
@@ -129,7 +130,7 @@ aside h2{font-size:1.25rem;margin:4px 0 8px}
   <h1 id="ganador"></h1>
   <div class="caja"><h2>🏅 Ranking</h2><div id="ranking"></div></div>
   <div id="premios"></div>
-  <h2>🖼️ Galería</h2><div id="galeria"></div>
+  <h2>🖼️ Galería animada</h2><div id="galeria"></div>
   <button id="cerrar">Volver a la sala</button>
 </div>
 
@@ -231,19 +232,30 @@ function televisor(){
 
   const codigo = Math.random().toString(36).slice(2, 7);
   const J = [];               // jugadores
-  const galeria = [];
+  const galeria = [];         // { frames: [dataURL, ...], autor, palabra }
+  let framesTurno = [];       // capturas del proceso de dibujo
+  let ultimoFrameTs = 0;
+  let animTimers = [];
   const ceros = () => ({ puntos: 0, tiempos: [], aciertos: 0, posibles: 0, record: Infinity });
   let turno = 0, dib = null, palabra = '', quedan = 0, reloj = null, jugando = false, bolsa = [];
   let pistasDadas = 0, reveladas = new Set();
   const peer = new Peer('trazo-party-' + codigo);
   const enviar = (j, m) => j.con.open && j.con.send(m);
-  const limpio = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const limpio = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const fila = (padre, texto, clase) => {
     const p = document.createElement('p');
     p.textContent = texto;
     if (clase) p.className = clase;
     $(padre).prepend(p);
   };
+
+  function capturarFrame(forzar){
+    const ahora = Date.now();
+    if (!forzar && ahora - ultimoFrameTs < 1200) return;
+    if (!forzar && framesTurno.length >= 10) return;
+    ultimoFrameTs = ahora;
+    framesTurno.push($('tablero').toDataURL('image/png'));
+  }
 
   function textoMascara(){
     const palabras = palabra.split(' ');
@@ -266,11 +278,9 @@ function televisor(){
   }
 
   function actualizarEstadoTV(){
-    const totalLetras = [...palabra].filter(c => c !== ' ').length;
-    const infoPista = pistasDadas >= 1 ? ` (${totalLetras} letras)` : '';
     const e = $('estado');
     e.textContent = '';
-    e.append(document.createTextNode(`${dib.nombre} dibuja${infoPista}`));
+    e.append(document.createTextNode(`${dib.nombre} dibuja`));
     const span = document.createElement('span');
     span.id = 'pistaMascara';
     span.textContent = textoMascara();
@@ -301,19 +311,24 @@ function televisor(){
       }
       if (!yo || !jugando) return;
       if (yo === dib) {
-        if (m.t === 'trazos') m.l.forEach(s => linea($('tablero').getContext('2d'), s));
-        if (m.t === 'borrar') limpiar($('tablero'));
+        if (m.t === 'trazos') {
+          m.l.forEach(s => linea($('tablero').getContext('2d'), s));
+          capturarFrame(false);
+        }
+        if (m.t === 'borrar') {
+          limpiar($('tablero'));
+          capturarFrame(false);
+        }
+        // Cada una de las 3 pistas revela 1 letra aleatoria
         if (m.t === 'pista' && pistasDadas < 3) {
-          pistasDadas++;
-          if (pistasDadas >= 2) {
-            const candidatas = [...palabra].map((c, i) => (c !== ' ' && !reveladas.has(i) ? i : -1)).filter(i => i >= 0);
-            if (candidatas.length) {
-              const idx = candidatas[Math.floor(Math.random() * candidatas.length)];
-              reveladas.add(idx);
-            }
+          const candidatas = [...palabra].map((c, i) => (c !== ' ' && !reveladas.has(i) ? i : -1)).filter(i => i >= 0);
+          if (candidatas.length) {
+            const idx = candidatas[Math.floor(Math.random() * candidatas.length)];
+            reveladas.add(idx);
           }
+          pistasDadas++;
           actualizarEstadoTV();
-          fila('chat', `💡 Pista ${pistasDadas}/3 activada`);
+          fila('chat', `💡 Pista ${pistasDadas}/3: se reveló una letra`);
           enviar(dib, { t: 'pista_ok', restantes: 3 - pistasDadas });
         }
       } else if (m.t === 'intento' && !yo.ok) {
@@ -329,7 +344,15 @@ function televisor(){
           if (J.every(j => j === dib || j.ok || !j.con.open)) terminar();
         } else if (esCercana(normIntento, normPalabra)) {
           fila('chat', `🔥 ${yo.nombre}: ${raw} (¡cerca!)`, 'cerca');
-          enviar(yo, { t: 'cerca', texto: '🔥 ¡Estás muy cerca! Revisa ortografía o letras.' });
+          // Avisar al que escribió Y a los demás jugadores que están adivinando
+          J.forEach(j => {
+            if (!j.con.open || j.ok) return;
+            if (j === yo) {
+              enviar(j, { t: 'cerca', texto: '🔥 ¡Estás muy cerca! Revisa ortografía o letras.' });
+            } else if (j !== dib) {
+              enviar(j, { t: 'cerca', texto: `🔥 ${yo.nombre} estuvo muy cerca con "${raw}"` });
+            }
+          });
         } else {
           fila('chat', `${yo.nombre}: ${raw}`);
         }
@@ -351,22 +374,34 @@ function televisor(){
     palabra = bolsa.pop(); quedan = dur; jugando = true; rondas++;
     pistasDadas = 0; reveladas = new Set();
     info(); ver('relojCaja', true);
-    limpiar($('tablero')); $('chat').replaceChildren(); ver('tablero', true); ver('lobby', false);
+    limpiar($('tablero'));
+    framesTurno = [];
+    capturarFrame(true); // cuadro inicial vacío
+    $('chat').replaceChildren(); ver('tablero', true); ver('lobby', false);
     activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra, pistasRestantes: 3 } : { t: 'adivina' }); });
     pintarLista();
     actualizarEstadoTV();
     reloj = setInterval(() => { quedan--; actualizarEstadoTV(); if (quedan <= 0) terminar(); }, 1000);
   }
+
   function terminar(){
     if (!jugando) return;
     jugando = false; clearInterval(reloj);
+    capturarFrame(true); // cuadro final completo
     dib.posibles += J.filter(j => j !== dib && (j.ok || j.con.open)).length;
-    galeria.push({ img: $('tablero').toDataURL(), autor: dib.nombre, palabra });
+    galeria.push({ frames: framesTurno.slice(), autor: dib.nombre, palabra });
     $('estado').textContent = `La palabra era: ${palabra.toUpperCase()}`;
     J.forEach(j => enviar(j, { t: 'espera', texto: 'Era: ' + palabra }));
     setTimeout(siguiente, 5000);
   }
+
+  function limpiarAnimaciones(){
+    animTimers.forEach(id => clearInterval(id));
+    animTimers = [];
+  }
+
   function resultados(){
+    limpiarAnimaciones();
     const nodo = (padre, tipo, texto) => { const e = document.createElement(tipo); e.textContent = texto || ''; $(padre.id || padre).append(e); return e; };
     ['ranking', 'premios', 'galeria'].forEach(i => $(i).replaceChildren());
     const orden = [...J].sort((a, b) => b.puntos - a.puntos);
@@ -384,13 +419,24 @@ function televisor(){
     premio('🎨 Mejor dibujante', j => j.aciertos ? j.aciertos / j.posibles : NaN, false, v => `le adivinaron el ${Math.round(v * 100)} %`);
     galeria.forEach(d => {
       const f = nodo($('galeria'), 'figure');
-      const img = document.createElement('img'); img.src = d.img;
-      const pie = document.createElement('figcaption'); pie.textContent = `${d.palabra} · ${d.autor}`;
+      const img = document.createElement('img');
+      img.src = d.frames[0];
+      const pie = document.createElement('figcaption');
+      pie.textContent = `${d.palabra} · ${d.autor}`;
       f.append(img, pie);
+      // Reproducir los cuadros en bucle tipo GIF
+      if (d.frames.length > 1) {
+        let idx = 0;
+        const timer = setInterval(() => {
+          idx = (idx + 1) % d.frames.length;
+          img.src = d.frames[idx];
+        }, 450);
+        animTimers.push(timer);
+      }
     });
     ver('tv', false); ver('fin', true);
   }
-  $('cerrar').onclick = () => { ver('fin', false); ver('tv', true); };
+  $('cerrar').onclick = () => { limpiarAnimaciones(); ver('fin', false); ver('tv', true); };
   function final(){
     if (galeria.length) resultados();
     const g = [...J].sort((a, b) => b.puntos - a.puntos)[0];
@@ -425,7 +471,7 @@ function celular(){
     clearTimeout(avisoTimer);
     $('avisoCerca').textContent = t;
     ver('avisoCerca', true);
-    avisoTimer = setTimeout(() => ver('avisoCerca', false), 3500);
+    avisoTimer = setTimeout(() => ver('avisoCerca', false), 4000);
   };
   $('unirse').onclick = () => {
     const nombre = $('nombre').value.trim();
