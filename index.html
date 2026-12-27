@@ -64,25 +64,28 @@ function Peer(id){
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#1d1b3a;color:#fff;text-align:center;padding:14px;font-size:1.15rem}
 canvas{background:#fff;border-radius:12px;width:100%;aspect-ratio:4/3;touch-action:none}
-button,input{font-size:1.25rem;padding:12px 18px;border-radius:10px;border:0;margin:5px}
+button,input{font-size:1.2rem;padding:11px 16px;border-radius:10px;border:0;margin:4px}
 button{background:#ffcc33;font-weight:700;cursor:pointer;color:#1d1b3a}
 button:disabled{opacity:.45;cursor:not-allowed}
 .hide{display:none!important}
 #tv{display:grid;grid-template-columns:3fr 1fr;gap:16px}
 #tv canvas{max-width:calc(74vh * 4 / 3)}
 #qr{background:#fff;padding:10px;display:inline-block;border-radius:10px}
-.col{width:44px;height:44px;border-radius:50%;border:3px solid #fff;padding:0;margin:4px}
+.col{width:42px;height:42px;border-radius:50%;border:3px solid #fff;padding:0;margin:4px}
 h1{font-size:2rem;margin:8px}
-h2{font-size:1.45rem;margin:8px}
-#estado{font-size:1.95rem;line-height:1.35;margin:10px 0;min-height:2.6rem}
-#pistaMascara{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:2.2rem;letter-spacing:0.16em;color:#ffcc33;display:block;margin-top:6px;word-spacing:0.65em}
+h2{font-size:1.4rem;margin:8px}
+#estado{font-size:1.65rem;line-height:1.3;margin:8px 0;min-height:2.4rem}
+#pistaMascara{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:1.1em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(1.05rem, 2vw, 1.65rem);color:#ffcc33;margin-top:6px;white-space:nowrap;overflow-x:auto}
+#pistaMascara .pal{display:inline-flex;gap:0.18em}
+#pistaMascara .let{display:inline-block;min-width:0.85ch;text-align:center;border-bottom:3px solid #ffcc33;line-height:1.15}
+#pistaMascara .let.esp{border-bottom-color:transparent;min-width:0.55ch}
 select{font-size:1.15rem;padding:8px;border-radius:8px;margin:4px}
 .caja{border:3px solid #ffcc33;border-radius:12px;background:#2c2958;padding:10px;margin-bottom:12px}
 aside h2{font-size:1.25rem;margin:4px 0 8px}
 #reloj{font-size:3.2rem;font-weight:800;color:#ffcc33}
 #reloj.poco{color:#ff5a5a}
 #barra{height:14px;background:#ffcc33;border-radius:7px;margin:6px auto}
-#chat{height:24vh;overflow-y:auto;background:#fff;color:#1d1b3a;border-radius:8px;font-size:1.2rem}
+#chat{height:24vh;overflow-y:auto;background:#fff;color:#1d1b3a;border-radius:8px;font-size:1.15rem}
 #chat p{margin:0;padding:7px;border-bottom:1px solid #ddd}
 #chat p.cerca{background:#fff3cd;color:#856404;font-weight:700}
 #galeria{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
@@ -92,11 +95,12 @@ aside h2{font-size:1.25rem;margin:4px 0 8px}
 #premios{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #premios .caja{min-width:28%}
 #btnPista{background:#42a5f5;color:#fff}
-#catsGrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:780px;margin:10px auto}
+#btnSaltar{background:#ff7043;color:#fff}
+#catsGrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:820px;margin:10px auto}
 .cat-chip{display:inline-flex;align-items:center;gap:6px;background:#2c2958;border:2px solid #7f7ab8;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:1.05rem;user-select:none}
 .cat-chip input{margin:0;width:18px;height:18px;accent-color:#ffcc33}
 .cat-chip:has(input:checked){background:#ffcc33;color:#1d1b3a;border-color:#ffcc33;font-weight:700}
-#avisoCerca{background:#ffcc33;color:#1d1b3a;font-weight:800;font-size:1.2rem;padding:10px 14px;border-radius:10px;margin:10px auto;max-width:440px;box-shadow:0 4px 12px rgba(0,0,0,0.25)}
+#avisoCerca{background:#ffcc33;color:#1d1b3a;font-weight:800;font-size:1.15rem;padding:10px 14px;border-radius:10px;margin:10px auto;max-width:440px;box-shadow:0 4px 12px rgba(0,0,0,0.25)}
 </style>
 </head>
 <body>
@@ -144,6 +148,7 @@ aside h2{font-size:1.25rem;margin:4px 0 8px}
     <div id="colores"></div>
     <div>
       <button id="btnPista">Dar pista (3)</button>
+      <button id="btnSaltar">Otra palabra</button>
       <button id="borrar">Borrar todo</button>
     </div>
   </div>
@@ -190,17 +195,17 @@ sala ? celular() : televisor();
 function televisor(){
   ver('tv', true);
   const CATS = {
-    'Objetos': 'paraguas,reloj,sombrero,llave,escalera,zapato,guitarra,bicicleta,hamaca,corona,semáforo,tijeras,lámpara,cuchara,maleta,martillo,balón,cámara,cepillo,silla,espejo,almohada,tenedor,vaso,plato,lápiz,libro,mochila,gafas,anillo,candado,campana,tambor,teléfono,televisor,ventilador,nevera,estufa,escoba,linterna,globo,brújula,trompo,cometa,yoyo',
-    'Comida': 'pizza,arepa,café,helado,aguacate,empanada,banano,sandía,hamburguesa,huevo,queso,piña,pan,sopa,chocolate,mazorca,uva,torta,perro caliente,buñuelo,tamal,bandeja paisa,ajiaco,patacón,chicharrón,pandebono,almojábana,churros,obleas,arroz con leche,fresa,mango,limón,naranja,manzana,papa frita,taco,sushi,dona,galleta,palomitas,chorizo,sancocho,changua,ceviche',
-    'Animales': 'perro,gato,elefante,tiburón,dinosaurio,mariposa,cóndor,ballena,jirafa,tortuga,serpiente,pulpo,conejo,vaca,mono,pingüino,araña,rana,león,caballo,tigre,oso,lobo,zorro,águila,búho,loro,flamenco,delfín,cangrejo,estrella de mar,cocodrilo,camello,canguro,koala,panda,cebra,rinoceronte,hipopótamo,ardilla,hormiga,abeja,caracol,murciélago,cabra',
-    'Verbos': 'correr,nadar,bailar,dormir,cocinar,leer,saltar,llorar,pescar,cantar,escribir,manejar,volar,comer,reír,pintar,barrer,escalar,abrazar,estornudar,bostezar,aplaudir,silbar,patinar,bucear,remar,esquiar,coser,tejer,planchar,regar,sembrar,cosechar,fotografiar,pensar,soñar,estudiar,trabajar,pelear,besar,saludarse,gatear,trepar,empujar,jalar',
-    'Profesiones': 'médico,bombero,policía,profesor,cocinero,piloto,astronauta,pintor,carpintero,dentista,agricultor,payaso,peluquero,albañil,fotógrafo,veterinario,cantante,futbolista,mesero,juez,abogado,arquitecto,ingeniero,enfermera,farmacéutico,mecánico,electricista,plomero,panadero,carnicero,sastre,periodista,actor,mago,árbitro,científico,programador,psicólogo,bibliotecario,barrendero,taxista,cartero,zapatero,músico,arquero',
-    'Películas y Series (90s-2010s)': 'Terminator,Harry Potter,Titanic,Matrix,Jurassic Park,Toy Story,Shrek,El Rey León,Buscando a Nemo,Forrest Gump,Gladiador,El Señor de los Anillos,Avatar,Inception,Interestelar,El Caballero de la Noche,Piratas del Caribe,Rápidos y Furiosos,Misión Imposible,Mi Pobre Angelito,Volver al Futuro,Pulp Fiction,El Lobo de Wall Street,Los Vengadores,Spider-Man,Frozen,Coco,Los Increíbles,Monsters Inc,Up,Breaking Bad,Game of Thrones,Friends,Lost,The Office,Stranger Things,Los Simpson,Dragon Ball Z,Naruto,La Casa de Papel,Betty la fea,Pasión de gavilanes,El Chavo del 8,Pedro el escamoso,El man es Germán',
-    'Deportes': 'fútbol,baloncesto,voleibol,tenis,béisbol,ciclismo,natación,atletismo,boxeo,golf,rugby,hockey,patinaje,surf,esquí,escalada,gimnasia,karate,taekwondo,judo,esgrima,tiro con arco,remo,vela,ping pong,bádminton,bolos,billar,ajedrez,halterofilia,clavados,triatlón,fórmula 1,motociclismo,parkour,crossfit,tejo,fútbol sala,squash,polo',
-    'Países': 'Colombia,México,Argentina,Brasil,Chile,Perú,Venezuela,Ecuador,España,Francia,Italia,Alemania,Portugal,Inglaterra,Países Bajos,Suiza,Grecia,Rusia,Japón,China,Corea del Sur,India,Australia,Egipto,Marruecos,Sudáfrica,Estados Unidos,Canadá,Cuba,Panamá,Costa Rica,Uruguay,Paraguay,Bolivia,Irlanda,Suecia,Noruega,Islandia,Turquía,Tailandia',
-    'Ropa y Accesorios': 'camiseta,pantalón,chaqueta,abrigo,vestido,falda,blusa,suéter,sudadera,shorts,camisa,corbata,bufanda,gorro,gorra,sombrero,guantes,medias,zapatos,tenis,botas,sandalias,tacones,cinturón,reloj,collar,pulsera,anillo,aretes,gafas de sol,bolso,cartera,mochila,paraguas,billetera,pijama,traje de baño,chaleco,poncho,ruana',
-    'Medios de Transporte': 'avión,helicóptero,tren,metro,tranvía,autobús,transmilenio,carro,taxi,camión,volqueta,ambulancia,patrulla,moto,bicicleta,patineta,monopatín,barco,crucero,lancha,yate,canoa,velero,submarino,globo aerostático,teleférico,cohete,nave espacial,tractomula,tractor,carreta,mototaxi,cuatrimoto,ferry,dirigible',
-    'Objetos del Hogar': 'nevera,estufa,horno,microondas,licuadora,tostadora,cafetera,olla exprés,sartén,cacerola,tabla de picar,colador,batidora,lavadora,secadora,aspiradora,plancha,ventilador,calentador,televisor,control remoto,lámpara,sofá,sillón,mesa,silla,cama,armario,espejo,cortina,alfombra,escoba,trapeador,recogedor,balde,caneca,taza,tetera,termo,abrelatas'
+    'Objetos': 'paraguas,reloj,sombrero,llave,escalera,zapato,guitarra,bicicleta,hamaca,corona,semáforo,tijeras,lámpara,cuchara,maleta,martillo,balón,cámara,cepillo,silla,espejo,almohada,tenedor,vaso,plato,lápiz,libro,mochila,gafas,anillo,candado,campana,tambor,teléfono,televisor,ventilador,nevera,estufa,escoba,linterna,globo,brújula,trompo,cometa,yoyo,batería,cargador,audífonos,ratón,teclado,dado,llavero,peine,jabón,toalla,veladora,fósforo,alcancía,iman,lupa,micrófono,regla,compás,telescopio,silbato',
+    'Comida': 'pizza,arepa,café,helado,aguacate,empanada,banano,sandía,hamburguesa,huevo,queso,piña,pan,sopa,chocolate,mazorca,uva,torta,perro caliente,buñuelo,tamal,bandeja paisa,ajiaco,patacón,chicharrón,pandebono,almojábana,churros,obleas,arroz con leche,fresa,mango,limón,naranja,manzana,papa frita,taco,sushi,dona,galleta,palomitas,chorizo,sancocho,changua,ceviche,lasaña,espagueti,ensalada,arroz,lentejas,fríjoles,yuca,plátano,guanábana,lulo,maracuyá,mora,pera,durazno,coco,bocadillo,panelita,natilla,flan,gelatina',
+    'Animales': 'perro,gato,elefante,tiburón,dinosaurio,mariposa,cóndor,ballena,jirafa,tortuga,serpiente,pulpo,conejo,vaca,mono,pingüino,araña,rana,león,caballo,tigre,oso,lobo,zorro,águila,búho,loro,flamenco,delfín,cangrejo,estrella de mar,cocodrilo,camello,canguro,koala,panda,cebra,rinoceronte,hipopótamo,ardilla,hormiga,abeja,caracol,murciélago,cabra,oveja,cerdo,burro,gallo,gallina,pato,cisne,gaviota,tucán,colibrí,iguana,camaleón,medusa,caballito de mar,orca,foca,morsa,castor,mapache,erizo',
+    'Verbos': 'correr,nadar,bailar,dormir,cocinar,leer,saltar,llorar,pescar,cantar,escribir,manejar,volar,comer,reír,pintar,barrer,escalar,abrazar,estornudar,bostezar,aplaudir,silbar,patinar,bucear,remar,esquiar,coser,tejer,planchar,regar,sembrar,cosechar,fotografiar,pensar,soñar,estudiar,trabajar,pelear,besar,saludarse,gatear,trepar,empujar,jalar,esconderse,gritar,susurrar,escuchar,mirar,tocar,oler,soplar,morder,lamer,rascar,tropezar,caer,levantar,lanzar,atrapar,patear,golpear,cortar,peinar',
+    'Profesiones': 'médico,bombero,policía,profesor,cocinero,piloto,astronauta,pintor,carpintero,dentista,agricultor,payaso,peluquero,albañil,fotógrafo,veterinario,cantante,futbolista,mesero,juez,abogado,arquitecto,ingeniero,enfermera,farmacéutico,mecánico,electricista,plomero,panadero,carnicero,sastre,periodista,actor,mago,árbitro,científico,programador,psicólogo,bibliotecario,barrendero,taxista,cartero,zapatero,músico,arquero,camarógrafo,director,escritor,poeta,escultor,bailarín,ciclista,boxeador,marinero,soldado,guardia,portero,secretaria,contador,diseñador,chef,repostero,jardinero,pescador,minero',
+    'Películas y Series (90s-2010s)': 'Terminator,Harry Potter,Titanic,Matrix,Jurassic Park,Toy Story,Shrek,El Rey León,Buscando a Nemo,Forrest Gump,Gladiador,El Señor de los Anillos,Avatar,Inception,Interestelar,El Caballero de la Noche,Piratas del Caribe,Rápidos y Furiosos,Misión Imposible,Mi Pobre Angelito,Volver al Futuro,Pulp Fiction,El Lobo de Wall Street,Los Vengadores,Spider Man,Frozen,Coco,Los Increíbles,Monsters Inc,Up,Breaking Bad,Game of Thrones,Friends,Lost,The Office,Stranger Things,Los Simpson,Dragon Ball Z,Naruto,La Casa de Papel,Betty la fea,Pasión de gavilanes,El Chavo del 8,Pedro el escamoso,El man es Germán,Star Wars,Indiana Jones,Jumanji,Men in Black,La Máscara,Rocky,Karate Kid,Scream,El Aro,Saw,El Exorcista,It,Madagascar,La Era de Hielo,Kung Fu Panda,Cars,Ratatouille,WALL E,Intensa Mente,Zootopia,Moana,Deadpool,Iron Man,Thor,Hulk,Batman,Superman,Black Mirror,Peaky Blinders,Vikings',
+    'Deportes': 'fútbol,baloncesto,voleibol,tenis,béisbol,ciclismo,natación,atletismo,boxeo,golf,rugby,hockey,patinaje,surf,esquí,escalada,gimnasia,karate,taekwondo,judo,esgrima,tiro con arco,remo,vela,ping pong,bádminton,bolos,billar,ajedrez,halterofilia,clavados,triatlón,fórmula 1,motociclismo,parkour,crossfit,tejo,fútbol sala,squash,polo,rafting,parapente,alpinismo,bobsleigh,curling,lacrosse,softbol,cricket,waterpolo,handball,kickboxing,muay thai,jiu jitsu,lucha libre,sumo,canotaje,kayak,buceo,snorkeling,windsurf,kitesurf,snowboard,skateboarding,bmx,marcha atlética',
+    'Países': 'Colombia,México,Argentina,Brasil,Chile,Perú,Venezuela,Ecuador,España,Francia,Italia,Alemania,Portugal,Inglaterra,Países Bajos,Suiza,Grecia,Rusia,Japón,China,Corea del Sur,India,Australia,Egipto,Marruecos,Sudáfrica,Estados Unidos,Canadá,Cuba,Panamá,Costa Rica,Uruguay,Paraguay,Bolivia,Irlanda,Suecia,Noruega,Islandia,Turquía,Tailandia,Filipinas,Indonesia,Vietnam,Nueva Zelanda,Israel,Arabia Saudita,Nigeria,Kenia,Etiopía,Jamaica,Guatemala,Honduras,El Salvador,Nicaragua,República Dominicana,Polonia,Ucrania,Austria,Bélgica,Dinamarca,Finlandia,Hungría,Rumanía,Croacia,República Checa',
+    'Ropa y Accesorios': 'camiseta,pantalón,chaqueta,abrigo,vestido,falda,blusa,suéter,sudadera,shorts,camisa,corbata,bufanda,gorro,gorra,sombrero,guantes,medias,zapatos,tenis,botas,sandalias,tacones,cinturón,reloj,collar,pulsera,anillo,aretes,gafas de sol,bolso,cartera,mochila,paraguas,billetera,pijama,traje de baño,chaleco,poncho,ruana,jean,leguis,overol,enterizo,túnica,capa,esmoquin,boina,visera,diadema,moño,pañuelo,corbatín,tirantes,delantal,bata,pantuflas,chanclas,zuecos,alpargatas,chancletas,canguro,riñonera,maletín,portafolio',
+    'Medios de Transporte': 'avión,helicóptero,tren,metro,tranvía,autobús,transmilenio,carro,taxi,camión,volqueta,ambulancia,patrulla,moto,bicicleta,patineta,monopatín,barco,crucero,lancha,yate,canoa,velero,submarino,globo aerostático,teleférico,cohete,nave espacial,tractomula,tractor,carreta,mototaxi,cuatrimoto,ferry,dirigible,avioneta,jet,planeador,segway,scooter,trineo,carroza,calesa,caravana,autocaravana,van,furgoneta,buseta,chiva,jeep,camioneta,limusina,fórmula 1,kart,tuk tuk,góndola,balsa,barge,catamarán,moto acuática,hidroavión,funicular,monorriel,tren bala,triciclo',
+    'Objetos del Hogar': 'nevera,estufa,horno,microondas,licuadora,tostadora,cafetera,olla exprés,sartén,cacerola,tabla de picar,colador,batidora,lavadora,secadora,aspiradora,plancha,ventilador,calentador,televisor,control remoto,lámpara,sofá,sillón,mesa,silla,cama,armario,espejo,cortina,alfombra,escoba,trapeador,recogedor,balde,caneca,taza,tetera,termo,abrelatas,rallador,pelador,embudo,escurridor,bandeja,jarra,ensaladera,cucharón,espátula,pinzas,mortero,rodillo,mandolina,freidora de aire,sanduchera,waflera,hervidor,dispensador,extractor,aire acondicionado,router,bombillo,interruptor,enchufe,extensión'
   };
   for (const k in CATS) CATS[k] = CATS[k].split(',');
 
@@ -239,6 +244,8 @@ function televisor(){
   const ceros = () => ({ puntos: 0, tiempos: [], aciertos: 0, posibles: 0, record: Infinity });
   let turno = 0, dib = null, palabra = '', quedan = 0, reloj = null, jugando = false, bolsa = [];
   let pistasDadas = 0, reveladas = new Set();
+  let skipsUsados = 0;
+  const PENALIDAD_SKIP = 15;
   const peer = new Peer('trazo-party-' + codigo);
   const enviar = (j, m) => j.con.open && j.con.send(m);
   const limpio = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -257,18 +264,23 @@ function televisor(){
     framesTurno.push($('tablero').toDataURL('image/png'));
   }
 
-  function textoMascara(){
-    const palabras = palabra.split(' ');
+  function renderMascara(contenedor){
+    contenedor.replaceChildren();
     let idxGlobal = 0;
-    const partes = palabras.map(w => {
-      const letras = [...w].map(c => {
+    const palabras = palabra.split(' ');
+    palabras.forEach(w => {
+      const spanPal = document.createElement('span');
+      spanPal.className = 'pal';
+      [...w].forEach(c => {
         const cur = idxGlobal++;
-        return reveladas.has(cur) ? c.toUpperCase() : '_';
+        const spanLet = document.createElement('span');
+        spanLet.className = 'let';
+        spanLet.textContent = reveladas.has(cur) ? c.toUpperCase() : ' ';
+        spanPal.append(spanLet);
       });
       idxGlobal++; // espacio entre palabras
-      return letras.join(' ');
+      contenedor.append(spanPal);
     });
-    return partes.join('   ');
   }
 
   function pintarLista(){
@@ -281,10 +293,10 @@ function televisor(){
     const e = $('estado');
     e.textContent = '';
     e.append(document.createTextNode(`${dib.nombre} dibuja`));
-    const span = document.createElement('span');
-    span.id = 'pistaMascara';
-    span.textContent = textoMascara();
-    e.append(span);
+    const cont = document.createElement('div');
+    cont.id = 'pistaMascara';
+    renderMascara(cont);
+    e.append(cont);
     $('reloj').textContent = quedan + ' s';
     $('reloj').classList.toggle('poco', quedan <= 10);
     $('barra').style.width = 100 * quedan / dur + '%';
@@ -305,7 +317,7 @@ function televisor(){
         yo = J.find(j => j.nombre === nombre && !j.con.open);
         if (yo) yo.con = con; else J.push(yo = { nombre, con, ok: false, ...ceros() });
         enviar(yo, { t: 'espera', texto: '¡Listo! Mira el televisor' });
-        if (jugando && yo === dib) enviar(yo, { t: 'dibuja', palabra, pistasRestantes: 3 - pistasDadas });
+        if (jugando && yo === dib) enviar(yo, { t: 'dibuja', palabra, pistasRestantes: 3 - pistasDadas, skipsUsados });
         else if (jugando && !yo.ok) enviar(yo, { t: 'adivina' });
         pintarLista();
       }
@@ -319,7 +331,6 @@ function televisor(){
           limpiar($('tablero'));
           capturarFrame(false);
         }
-        // Cada una de las 3 pistas revela 1 letra aleatoria
         if (m.t === 'pista' && pistasDadas < 3) {
           const candidatas = [...palabra].map((c, i) => (c !== ' ' && !reveladas.has(i) ? i : -1)).filter(i => i >= 0);
           if (candidatas.length) {
@@ -330,6 +341,27 @@ function televisor(){
           actualizarEstadoTV();
           fila('chat', `💡 Pista ${pistasDadas}/3: se reveló una letra`);
           enviar(dib, { t: 'pista_ok', restantes: 3 - pistasDadas });
+        }
+        if (m.t === 'saltar') {
+          if (skipsUsados === 0) {
+            // Primera vez: dar una segunda opción sin penalidad
+            skipsUsados = 1;
+            if (!bolsa.length) bolsa = armarBolsa();
+            palabra = bolsa.pop();
+            pistasDadas = 0; reveladas = new Set();
+            limpiar($('tablero'));
+            framesTurno = [];
+            capturarFrame(true);
+            fila('chat', `🔄 ${dib.nombre} pidió otra palabra (opción 2/2)`);
+            actualizarEstadoTV();
+            enviar(dib, { t: 'dibuja', palabra, pistasRestantes: 3, skipsUsados });
+          } else {
+            // Segunda vez: no pudo con ninguna -> pequeña penalidad y termina el turno
+            dib.puntos = Math.max(0, dib.puntos - PENALIDAD_SKIP);
+            fila('chat', `⏭️ ${dib.nombre} pasó el turno (-${PENALIDAD_SKIP} pts)`, 'cerca');
+            pintarLista();
+            terminar();
+          }
         }
       } else if (m.t === 'intento' && !yo.ok) {
         const raw = String(m.texto).slice(0, 30);
@@ -344,7 +376,6 @@ function televisor(){
           if (J.every(j => j === dib || j.ok || !j.con.open)) terminar();
         } else if (esCercana(normIntento, normPalabra)) {
           fila('chat', `🔥 ${yo.nombre}: ${raw} (¡cerca!)`, 'cerca');
-          // Avisar al que escribió Y a los demás jugadores que están adivinando
           J.forEach(j => {
             if (!j.con.open || j.ok) return;
             if (j === yo) {
@@ -372,13 +403,13 @@ function televisor(){
     dib = activos[turno++ % activos.length];
     if (!bolsa.length) bolsa = armarBolsa();
     palabra = bolsa.pop(); quedan = dur; jugando = true; rondas++;
-    pistasDadas = 0; reveladas = new Set();
+    pistasDadas = 0; reveladas = new Set(); skipsUsados = 0;
     info(); ver('relojCaja', true);
     limpiar($('tablero'));
     framesTurno = [];
-    capturarFrame(true); // cuadro inicial vacío
+    capturarFrame(true);
     $('chat').replaceChildren(); ver('tablero', true); ver('lobby', false);
-    activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra, pistasRestantes: 3 } : { t: 'adivina' }); });
+    activos.forEach(j => { j.ok = false; enviar(j, j === dib ? { t: 'dibuja', palabra, pistasRestantes: 3, skipsUsados: 0 } : { t: 'adivina' }); });
     pintarLista();
     actualizarEstadoTV();
     reloj = setInterval(() => { quedan--; actualizarEstadoTV(); if (quedan <= 0) terminar(); }, 1000);
@@ -387,7 +418,7 @@ function televisor(){
   function terminar(){
     if (!jugando) return;
     jugando = false; clearInterval(reloj);
-    capturarFrame(true); // cuadro final completo
+    capturarFrame(true);
     dib.posibles += J.filter(j => j !== dib && (j.ok || j.con.open)).length;
     galeria.push({ frames: framesTurno.slice(), autor: dib.nombre, palabra });
     $('estado').textContent = `La palabra era: ${palabra.toUpperCase()}`;
@@ -424,7 +455,6 @@ function televisor(){
       const pie = document.createElement('figcaption');
       pie.textContent = `${d.palabra} · ${d.autor}`;
       f.append(img, pie);
-      // Reproducir los cuadros en bucle tipo GIF
       if (d.frames.length > 1) {
         let idx = 0;
         const timer = setInterval(() => {
@@ -467,6 +497,9 @@ function celular(){
     $('btnPista').textContent = r > 0 ? `Dar pista (${r})` : 'Sin pistas';
     $('btnPista').disabled = r <= 0;
   };
+  const actSkip = usados => {
+    $('btnSaltar').textContent = usados === 0 ? 'Otra palabra' : 'Pasar turno (-15 pts)';
+  };
   const mostrarAviso = t => {
     clearTimeout(avisoTimer);
     $('avisoCerca').textContent = t;
@@ -493,6 +526,7 @@ function celular(){
         if (m.t === 'dibuja') {
           limpiar($('pad'));
           actPista(m.pistasRestantes ?? 3);
+          actSkip(m.skipsUsados ?? 0);
           msg('Dibuja: ' + m.palabra);
         } else msg(m.t === 'adivina' ? '¡Adivina!' : m.texto);
       });
@@ -514,6 +548,10 @@ function celular(){
     $('colores').append(b);
   });
   $('btnPista').onclick = () => mandar({ t: 'pista' });
+  $('btnSaltar').onclick = () => {
+    limpiar(pad); lote.length = 0;
+    mandar({ t: 'saltar' });
+  };
   $('borrar').onclick = () => { limpiar(pad); lote.length = 0; mandar({ t: 'borrar' }); };
   $('enviar').onclick = () => { const v = $('intento').value.trim(); if (v) mandar({ t: 'intento', texto: v }); $('intento').value = ''; };
   $('intento').onkeydown = e => e.key === 'Enter' && $('enviar').onclick();
